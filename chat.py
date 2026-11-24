@@ -7,6 +7,7 @@ Both modes register the same client tool, so tool calls execute here, locally.
 """
 
 import argparse
+import json
 import os
 import signal
 import threading
@@ -28,7 +29,9 @@ class Session:
         self.verbose = verbose
         self.tool_calls: list[dict] = []
         self._reply = threading.Event()
-        self._last_reply = ""
+        self._replies: list[str] = []
+        self._tool_running = False
+        self._last_event = 0.0
 
         tools = ClientTools()
         tools.register("get_github_repo", self._traced_tool)
@@ -52,17 +55,25 @@ class Session:
             callback_latency_measurement=lambda ms: print(f"       [latency {ms} ms]") if voice else None,
         )
 
-    def _traced_tool(self, params: dict) -> dict:
+    def _traced_tool(self, params: dict) -> str:
+        self._tool_running = True
         t0 = time.perf_counter()
-        result = get_github_repo(params)
+        try:
+            result = get_github_repo(params)
+        finally:
+            self._tool_running = False
+            self._last_event = time.perf_counter()
         call = {"params": params, "result": result, "ms": round((time.perf_counter() - t0) * 1000)}
         self.tool_calls.append(call)
         if self.verbose:
             print(f"       [tool get_github_repo({params}) -> {call['ms']} ms]")
-        return result
+        # Send the result as a JSON string: a nested dict in `result` was rejected
+        # by the server with WebSocket close 1008 "Invalid message received".
+        return json.dumps(result)
 
     def _on_agent(self, text: str) -> None:
-        self._last_reply = text
+        self._replies.append(text)
+        self._last_event = time.perf_counter()
         if self.verbose:
             print(f"Agent: {text}")
         self._reply.set()
@@ -70,18 +81,35 @@ class Session:
     def start(self) -> None:
         self.conversation.start_session()
 
-    def wait_reply(self, timeout: float = 60) -> str | None:
-        ok = self._reply.wait(timeout)
-        self._reply.clear()
-        return self._last_reply if ok else None
+    def wait_reply(self, timeout: float = 60, quiet: float = 4.0) -> dict:
+        """Wait for the agent to finish its turn.
 
-    def ask(self, text: str, timeout: float = 60) -> tuple[str | None, float]:
-        """Send a text message and block until the agent answers. Returns (reply, seconds)."""
-        self._reply.clear()
+        The agent may speak several times per turn, e.g. a filler ("let me check...")
+        before a tool call and the real answer after it. So after the first message we
+        keep listening until no tool is running and nothing new arrived for `quiet` s.
+        """
         t0 = time.perf_counter()
+        first_at = None
+        if self._reply.wait(timeout):
+            first_at = time.perf_counter() - t0
+            while time.perf_counter() - t0 < timeout:
+                if not self._tool_running and time.perf_counter() - self._last_event > quiet:
+                    break
+                time.sleep(0.1)
+        replies, self._replies = self._replies, []
+        self._reply.clear()
+        return {
+            "replies": replies,
+            "first_reply_s": first_at,
+            "final_reply_s": (self._last_event - t0) if replies else None,
+        }
+
+    def ask(self, text: str, timeout: float = 60) -> dict:
+        """Send a text message and block until the agent's turn is over."""
+        self._replies.clear()
+        self._reply.clear()
         self.conversation.send_user_message(text)
-        reply = self.wait_reply(timeout)
-        return reply, time.perf_counter() - t0
+        return self.wait_reply(timeout)
 
     def end(self) -> str | None:
         self.conversation.end_session()
@@ -100,8 +128,11 @@ def main() -> None:
         session.wait_reply(15)  # first message
         try:
             while line := input("You:   ").strip():
-                _, secs = session.ask(line)
-                print(f"       [{secs:.1f} s]")
+                turn = session.ask(line)
+                if turn["replies"]:
+                    print(f"       [first reply {turn['first_reply_s']:.1f} s, final {turn['final_reply_s']:.1f} s]")
+                else:
+                    print("       [no reply]")
         except (EOFError, KeyboardInterrupt):
             pass
         conversation_id = session.end()
