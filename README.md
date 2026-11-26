@@ -30,6 +30,9 @@ the client could fake the result, which doesn't matter for public GitHub data.
 | `data/cv.md` | My CV as Markdown, without phone or email. |
 
 ## Run it
+You need your own ElevenLabs API key: `setup_agent.py` creates the agent in your account, and
+conversations use your credits.
+
 ```bash
 brew install portaudio                       # needed by pyaudio for voice mode
 python3 -m venv .venv && source .venv/bin/activate
@@ -76,6 +79,14 @@ other ways to contact Luis, it offered only LinkedIn and GitHub.
    model in `setup_agent.py`; strip the emotion tags in text mode; tighten the prompt so the
    agent says "not in his CV" instead of turning a missing fact into a negative claim; and add
    an automated LLM-as-judge step to `run_evals.py` so verdicts aren't only manual.
+
+**Bonus lesson: text mode still costs Agents minutes.** Text mode is billed per minute of
+conversation, at roughly 900 credits per minute on the free plan. Two eval rounds plus a
+voice test used about 9.85K of the 10K free monthly credits. When the quota ran out, the
+WebSocket closed with `3000 The AI agent you are trying to reach is not available`, a message
+that doesn't mention quota. The conversations API is free to read and returns full
+transcripts (`original_message`) and per-turn metrics (LLM TTFB ~0.06 s, TTS TTFB ~0.07 s),
+so you can re-check past runs without spending credits.
 
 ## Privacy
 - `.env` is git-ignored and keys are never committed.

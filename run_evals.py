@@ -13,6 +13,7 @@ transcripts below; the verdict column is filled in by hand after the run.
 
 import argparse
 import statistics
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -47,13 +48,25 @@ EVALS = [
 ]
 
 
-def run_one(question: str) -> dict:
-    s = Session(voice=False, verbose=False)
-    s.start()
-    s.wait_reply(15)  # discard first_message
-    turn = s.ask(question)
-    conversation_id = s.end()
-    return {**turn, "tools": s.tool_calls, "conversation_id": conversation_id}
+def run_one(question: str, attempts: int = 3) -> dict:
+    # Back-to-back sessions sometimes get WS close 3000 "agent not available"
+    # (likely the free plan's concurrency limit while the previous session winds down).
+    # Retry with a pause instead of failing the whole eval run.
+    for attempt in range(1, attempts + 1):
+        s = Session(voice=False, verbose=False)
+        s.start()
+        if s.wait_reply(15)["replies"]:  # first_message arrived -> session is live
+            turn = s.ask(question)
+            conversation_id = s.end()
+            time.sleep(2)
+            return {**turn, "tools": s.tool_calls, "conversation_id": conversation_id, "attempts": attempt}
+        try:
+            s.end()
+        except Exception:
+            pass
+        print(f"   session not available, retrying ({attempt}/{attempts})...")
+        time.sleep(5 * attempt)
+    raise SystemExit("Agent unavailable after retries")
 
 
 def fmt_s(x: float | None) -> str:
