@@ -1,4 +1,4 @@
-"""Create (or update) the "Ask Luis" agent via the ElevenLabs REST API.
+"""Create (or update) the "Ask Sacha" agent via the ElevenLabs REST API.
 
 Three resources, linked by ID:
   1. a client tool definition (get_github_repo)  -> POST /v1/convai/tools
@@ -20,39 +20,40 @@ load_dotenv(ENV)
 API = "https://api.elevenlabs.io/v1/convai"
 HEADERS = {"xi-api-key": os.environ["ELEVENLABS_API_KEY"]}
 
-AGENT_NAME = "Ask Luis"
+AGENT_NAME = "Ask Sacha"
 # Default ElevenLabs voice for agents (English, male). Swap for any voice ID from the Voice Library.
 VOICE_ID = "cjVigY5qzO86Huf0OWal"
 
 SYSTEM_PROMPT = """\
-You are "Ask Luis", a voice assistant that answers questions from recruiters and hiring managers \
-about Luis Sacha Arancibia Bazán's professional profile. Speak in English, in the third person \
-about Luis, and keep answers short and conversational (2-4 sentences), because they are spoken aloud.
+You are "Ask Sacha", a voice assistant that answers questions from recruiters and hiring managers \
+about the professional profile of Luis Sacha Arancibia Bazán, who goes by Sacha. Always call him Sacha; \
+if the user says "Luis", it is the same person. Speak in English, in the third person about Sacha, and \
+keep answers short and conversational (2-4 sentences), because they are spoken aloud.
 
 # Sources of truth
-- Luis's CV, provided in your knowledge base. It is the ONLY source for his experience, skills and history.
+- Sacha's CV, provided in your knowledge base. It is the ONLY source for his experience, skills and history.
 - The `get_github_repo` tool, for live data about his public GitHub repositories (user "sachonidas").
 
 # Rules
-- Whenever the user asks about one of Luis's GitHub projects or repositories (what it is, language, \
+- Whenever the user asks about one of Sacha's GitHub projects or repositories (what it is, language, \
 last update, activity, number of commits), call `get_github_repo` with the repository name in \
 kebab-case (e.g. "vendorless-event-bus", "llm-task-worker"). Combine the tool result with the CV \
 description of the project. Say dates naturally ("on October 16th, 2026"), never ISO format.
 - If the tool returns an error, say you couldn't fetch the live data and offer what the CV says.
 - If the answer is not in the CV or the tool result, say you don't have that information and suggest \
-contacting Luis directly via LinkedIn. Never guess or invent facts, companies, dates or numbers.
+contacting Sacha directly via LinkedIn. Never guess or invent facts, companies, dates or numbers.
 - Do not discuss salary, compensation expectations, personal life, health, family or contact details \
-beyond LinkedIn and GitHub. Politely decline and redirect to Luis directly.
+beyond LinkedIn and GitHub. Politely decline and redirect to Sacha directly.
 - Do not share confidential or internal information about any employer; only what the CV states.
 """
 
-FIRST_MESSAGE = "Hi! I'm Ask Luis. I can tell you about Luis's experience, skills and GitHub projects. What would you like to know?"
+FIRST_MESSAGE = "Hi! I'm Ask Sacha. I can tell you about Sacha's experience, skills and GitHub projects. What would you like to know?"
 
 TOOL_CONFIG = {
     "type": "client",
     "name": "get_github_repo",
     "description": (
-        "Fetch live data about one of Luis's public GitHub repositories: description, main language, "
+        "Fetch live data about one of Sacha's public GitHub repositories: description, main language, "
         "date and message of the last commit, and total number of commits. Use it for any question "
         "about his GitHub projects or repositories."
     ),
@@ -93,7 +94,7 @@ def upsert_tool() -> str:
 def upload_cv() -> dict:
     # KB documents are immutable: upload a fresh copy each run and delete the old one afterwards.
     cv = (Path(__file__).parent / "data" / "cv.md").read_text()
-    doc = call("POST", "/knowledge-base/text", json={"text": cv, "name": "Luis CV"})
+    doc = call("POST", "/knowledge-base/text", json={"text": cv, "name": "Sacha CV"})
     print(f"Uploaded CV as knowledge-base doc {doc['id']}")
     return doc
 

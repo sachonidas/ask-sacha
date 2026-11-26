@@ -1,5 +1,7 @@
 # Luis Sacha Arancibia Bazán — CV
 
+Goes by **Sacha**.
+
 Staff Software Engineer · Backend & Distributed Systems · AI Agents & Enablement
 La Rioja, Spain (CET) · Fully remote · linkedin.com/in/sacha-arancibia-bazan · github.com/sachonidas
 Languages: Spanish (native), English (B2)

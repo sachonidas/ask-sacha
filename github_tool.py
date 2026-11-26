@@ -1,4 +1,4 @@
-"""Client tool: look up one of Luis's public GitHub repositories.
+"""Client tool: look up one of Sacha's public GitHub repositories.
 
 Runs on the laptop (not on ElevenLabs' servers). The agent calls it by name,
 the SDK invokes `get_github_repo(parameters)` and sends the return value back
@@ -11,7 +11,7 @@ import requests
 
 GITHUB_USER = "sachonidas"
 API = "https://api.github.com"
-HEADERS = {"Accept": "application/vnd.github+json", "User-Agent": "ask-luis-demo"}
+HEADERS = {"Accept": "application/vnd.github+json", "User-Agent": "ask-sacha-demo"}
 TIMEOUT = 8  # seconds; the agent waits up to response_timeout_secs for us
 
 

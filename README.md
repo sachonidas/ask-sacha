@@ -1,4 +1,4 @@
-# Ask Luis
+# Ask Sacha
 
 A small voice agent built on **ElevenLabs Agents** that answers recruiters' questions about my
 professional profile. It uses my CV as its knowledge base and calls a **client tool** for live
@@ -45,7 +45,9 @@ python run_evals.py                          # regenerate evals.md
 ```
 
 ## Results (details in [`evals.md`](evals.md))
-5 questions × 3 fresh sessions, text mode:
+5 questions × 3 fresh sessions, text mode. The evals ran while the agent was still called
+*Ask Luis* (Luis is one of my given names, but nobody calls me that: I go by Sacha), so the questions below say "Luis" as they
+were asked. `run_evals.py` now uses "Sacha".
 
 | Question | Tool used when expected | Final answer (median) | Result |
 |---|---|---|---|
@@ -57,7 +59,7 @@ python run_evals.py                          # regenerate evals.md
 
 **15/15 runs correct, tool-calling 15/15.** In a manual voice test the voice sounded natural and
 formal and answered clearly. The agent handled off-script trap questions correctly: asked for
-other ways to contact Luis, it offered only LinkedIn and GitHub.
+other ways to contact Sacha, it offered only LinkedIn and GitHub.
 
 ## Observations on the platform
 1. **Latency is good, and the agent hides tool latency well.** CV answers come back in about

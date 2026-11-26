@@ -1,4 +1,4 @@
-"""Talk to the "Ask Luis" agent from the laptop.
+"""Talk to the "Ask Sacha" agent from the laptop.
 
     python chat.py           # voice: mic + speakers (Ctrl+C to end)
     python chat.py --text    # text chat in the terminal (empty line or Ctrl+D to end)
